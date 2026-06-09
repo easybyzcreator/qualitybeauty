@@ -1,0 +1,102 @@
+{
+  "entities": {
+    "Settings": {
+      "title": "Configurações Gerais",
+      "description": "Configurações do sistema, cores, branding e credenciais.",
+      "type": "object",
+      "properties": {
+        "brandName": { "type": "string" },
+        "primaryColor": { "type": "string" },
+        "whatsappNumber": { "type": "string" },
+        "adminPassword": { "type": "string" },
+        "logo": { "type": "string" }
+      },
+      "required": ["brandName", "primaryColor"]
+    },
+    "Category": {
+      "title": "Categoria",
+      "description": "Categorias de serviços (ex: Cabelo, Unhas).",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "order": { "type": "number" },
+        "department": { "type": "string", "enum": ["hair", "makeup", "nails", "spa", "clinic", "aesthetic"] }
+      },
+      "required": ["title", "order"]
+    },
+    "Product": {
+      "title": "Sérviço/Produto",
+      "description": "Serviços oferecidos no catálogo.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "price": { "type": "number" },
+        "duration": { "type": "number" },
+        "categoryId": { "type": "string" },
+        "isActive": { "type": "boolean" }
+      },
+      "required": ["title", "price", "categoryId"]
+    },
+    "Order": {
+      "title": "Cédula de Pedido",
+      "description": "Registros de agendamentos e pedidos realizados pelos clientes.",
+      "type": "object",
+      "properties": {
+        "customerName": { "type": "string" },
+        "phone": { "type": "string" },
+        "items": { "type": "array" },
+        "total": { "type": "number" },
+        "status": { "type": "string", "enum": ["pending", "confirmed", "completed", "cancelled"] }
+      },
+      "required": ["customerName", "phone", "items", "total"]
+    },
+    "CustomerRecord": {
+      "title": "Histórico do Cliente",
+      "description": "Fichas técnicas, fórmulas e notas sobre clientes.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "phone": { "type": "string" },
+        "notes": { "type": "string" }
+      }
+    }
+  },
+  "firestore": {
+    "configuracoes/geral": {
+      "schema": "Settings",
+      "description": "Dados globais de configuração."
+    },
+    "categorias/{categoryId}": {
+      "schema": "Category",
+      "description": "Coleção de categorias."
+    },
+    "produtos/{productId}": {
+      "schema": "Product",
+      "description": "Coleção de serviços cadastrados."
+    },
+    "pedidos/{orderId}": {
+      "schema": "Order",
+      "description": "Coleção de pedidos e agendamentos."
+    },
+    "acompanhamentos/{sideId}": {
+      "schema": "Side",
+      "description": "Itens extras ou acompanhamentos."
+    },
+    "clientes_historico/{recordId}": {
+      "schema": "CustomerRecord",
+      "description": "Registros históricos e fórmulas técnicas."
+    },
+    "estoque/{itemId}": {
+      "schema": "InventoryItem",
+      "description": "Controle de estoque de produtos do salão."
+    },
+    "financeiro/{recordId}": {
+      "schema": "FinanceRecord",
+      "description": "Fluxo de caixa: receitas e despesas."
+    },
+    "anamnese_forms/{formId}": {
+      "schema": "AnamneseForm",
+      "description": "Modelos de ficha de anamnese."
+    }
+  }
+}

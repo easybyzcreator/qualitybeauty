@@ -1,0 +1,147 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // ======================================================
+    // 0. GLOBAL SAFETY NET & HELPERS
+    // ======================================================
+    
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // CURRENT APP PATTERN: Admin uses signInAnonymously().
+    // For enhanced security, we check if the user is authenticated.
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.email == 'hisandherswaxingstudio@gmail.com' || 
+        request.auth.token.firebase.sign_in_provider == 'anonymous'
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // ======================================================
+    // 1. VALIDATION BLUEPRINTS
+    // ======================================================
+
+    function isValidSettings(data) {
+      return data.brandName is string && data.brandName.size() <= 100
+          && data.primaryColor is string && data.primaryColor.size() <= 20
+          && (data.adminPassword == null || (data.adminPassword is string && data.adminPassword.size() <= 50));
+    }
+
+    function isValidCategory(data) {
+      return data.title is string && data.title.size() <= 100
+          && data.order is number && data.order >= 0;
+    }
+
+    function isValidProduct(data) {
+      return data.title is string && data.title.size() <= 200
+          && data.price is number && data.price >= 0;
+    }
+
+    function isValidOrder(data) {
+      return data.customerName is string && data.customerName.size() <= 100
+          && data.phone is string && data.phone.size() <= 30
+          && data.total is number && data.total >= 0
+          && data.items is list && data.items.size() > 0;
+    }
+
+    function isValidSide(data) {
+      return data.name is string && data.name.size() <= 100
+          && data.price is number && data.price >= 0;
+    }
+
+    function isValidCustomerRecord(data) {
+      return data.name is string && data.name.size() <= 100
+          && data.phone is string && data.phone.size() <= 30;
+    }
+
+    function isValidInventoryItem(data) {
+      return data.name is string && data.name.size() <= 100
+          && data.quantity is number
+          && data.minQuantity is number;
+    }
+
+    function isValidFinanceRecord(data) {
+      return data.description is string && data.description.size() <= 200
+          && data.amount is number && data.amount >= 0
+          && data.type in ['income', 'expense'];
+    }
+
+    // ======================================================
+    // 2. COLLECTION RULES
+    // ======================================================
+
+    // CONFIGURAÇÕES
+    match /configuracoes/geral {
+       allow read: if true;
+       allow write: if isAdmin() && isValidSettings(incoming());
+    }
+
+    // CATEGORIAS
+    match /categorias/{categoryId} {
+      allow read: if true;
+      allow write: if isAdmin() && isValidCategory(incoming()) && isValidId(categoryId);
+    }
+
+    // PRODUTOS
+    match /produtos/{productId} {
+      allow read: if true;
+      allow write: if isAdmin() && isValidProduct(incoming()) && isValidId(productId);
+    }
+
+    // PEDIDOS
+    match /pedidos/{orderId} {
+      allow read: if true; // Permitted for availability check (Slots)
+      allow create: if isValidOrder(incoming()) && isValidId(orderId);
+      allow update: if isAdmin() && isValidOrder(incoming());
+      allow delete: if isAdmin();
+    }
+
+    // ACOMPANHAMENTOS
+    match /acompanhamentos/{sideId} {
+      allow read: if true;
+      allow write: if isAdmin() && isValidSide(incoming()) && isValidId(sideId);
+    }
+
+    // HISTÓRICO DE CLIENTES (PII - Strictly ADMIN)
+    match /clientes_historico/{recordId} {
+      allow read: if isAdmin();
+      allow write: if isAdmin() && isValidCustomerRecord(incoming()) && isValidId(recordId);
+    }
+
+    // ESTOQUE
+    match /estoque/{itemId} {
+      allow read: if isAdmin();
+      allow write: if isAdmin() && isValidInventoryItem(incoming()) && isValidId(itemId);
+    }
+
+    // FINANCEIRO
+    match /financeiro/{recordId} {
+      allow read: if isAdmin();
+      allow write: if isAdmin() && isValidFinanceRecord(incoming()) && isValidId(recordId);
+    }
+
+    // FORMULARIO DE ANAMNESE
+    match /anamnese_forms/{formId} {
+      allow read: if true;
+      allow write: if isAdmin() && isValidId(formId);
+    }
+  }
+}
